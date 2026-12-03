@@ -1,0 +1,1113 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Anh Hùng Javascript - Trận Chiến Rồng Già</title>
+<style>
+  :root {
+    --bg-dark: #0d1117;
+    --panel-bg: #161b22;
+    --border-color: #30363d;
+    --gold: #f1c40f;
+    --red: #e74c3c;
+    --green: #2ecc71;
+    --blue: #3498db;
+    --purple: #9b59b6;
+    --text-main: #c9d1d9;
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  }
+
+  body {
+    background: radial-gradient(circle at top, #1b2234 0%, #090c10 100%);
+    color: var(--text-main);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 15px;
+    overflow-x: hidden;
+  }
+
+  h1 {
+    color: var(--gold);
+    text-shadow: 0 0 15px rgba(241, 196, 15, 0.5);
+    margin-bottom: 10px;
+    font-size: 2rem;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    text-align: center;
+  }
+
+  .container {
+    width: 100%;
+    max-width: 1100px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+  }
+
+  /* Battle Arena */
+  .arena {
+    position: relative;
+    width: 100%;
+    height: 360px;
+    background: linear-gradient(to bottom, #1a1025 0%, #2d1b36 55%, #1c1917 56%, #0c0a09 100%);
+    border: 2px solid var(--border-color);
+    border-radius: 12px;
+    overflow: hidden;
+    box-shadow: 0 10px 30px rgba(0, 0, 0, 0.8);
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    padding: 20px 60px;
+  }
+
+  /* Ambient stars & moon */
+  .moon {
+    position: absolute;
+    top: 25px;
+    right: 120px;
+    width: 60px;
+    height: 60px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fffbeb 20%, #fde68a 70%, transparent 100%);
+    box-shadow: 0 0 30px #fef08a;
+    opacity: 0.8;
+  }
+
+  /* Fighters */
+  .fighter-box {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    z-index: 5;
+    transition: transform 0.2s;
+  }
+
+  .status-hud {
+    background: rgba(13, 17, 23, 0.85);
+    border: 1px solid var(--border-color);
+    border-radius: 8px;
+    padding: 8px 12px;
+    width: 220px;
+    margin-bottom: 12px;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.5);
+  }
+
+  .hud-header {
+    display: flex;
+    justify-content: space-between;
+    font-weight: bold;
+    font-size: 0.9rem;
+    margin-bottom: 5px;
+  }
+
+  .hp-bar-bg {
+    width: 100%;
+    height: 14px;
+    background: #2c3e50;
+    border-radius: 7px;
+    overflow: hidden;
+    border: 1px solid #000;
+  }
+
+  .hp-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, #27ae60, #2ecc71);
+    width: 100%;
+    transition: width 0.4s ease-out, background 0.3s;
+  }
+
+  .dragon-hp-fill {
+    background: linear-gradient(90deg, #c0392b, #e74c3c);
+  }
+
+  .hp-text {
+    font-size: 0.75rem;
+    text-align: right;
+    margin-top: 3px;
+    color: #fff;
+  }
+
+  /* SVG Avatars */
+  .sprite {
+    width: 150px;
+    height: 160px;
+    filter: drop-shadow(0 10px 8px rgba(0,0,0,0.7));
+    transition: transform 0.25s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+  }
+
+  .dragon-sprite {
+    width: 210px;
+    height: 190px;
+  }
+
+  /* Animations */
+  @keyframes idleFloat {
+    0%, 100% { transform: translateY(0px); }
+    50% { transform: translateY(-6px); }
+  }
+
+  .idle {
+    animation: idleFloat 2.2s ease-in-out infinite;
+  }
+
+  @keyframes heroAttackAnim {
+    0% { transform: translateX(0) scale(1); }
+    40% { transform: translateX(280px) scale(1.15); }
+    60% { transform: translateX(260px) rotate(12deg); }
+    100% { transform: translateX(0) scale(1); }
+  }
+
+  @keyframes dragonAttackAnim {
+    0% { transform: translateX(0) scale(1); }
+    35% { transform: translateX(-180px) scale(1.1); }
+    65% { transform: translateX(-160px) rotate(-8deg); }
+    100% { transform: translateX(0) scale(1); }
+  }
+
+  @keyframes hurtShake {
+    0%, 100% { transform: translateX(0); filter: brightness(1); }
+    20% { transform: translateX(-15px); filter: brightness(2.5) sepia(1) hue-rotate(-50deg) saturate(5); }
+    40% { transform: translateX(15px); }
+    60% { transform: translateX(-10px); }
+    80% { transform: translateX(10px); }
+  }
+
+  @keyframes dodgeAnim {
+    0% { transform: translateY(0) translateX(0); opacity: 1; }
+    40% { transform: translateY(-45px) translateX(-25px); opacity: 0.6; }
+    100% { transform: translateY(0) translateX(0); opacity: 1; }
+  }
+
+  @keyframes screenShake {
+    0%, 100% { transform: translate(0, 0); }
+    20% { transform: translate(-8px, 6px); }
+    40% { transform: translate(8px, -6px); }
+    60% { transform: translate(-6px, -4px); }
+    80% { transform: translate(6px, 4px); }
+  }
+
+  .anim-hero-attack { animation: heroAttackAnim 0.65s ease-in-out; }
+  .anim-dragon-attack { animation: dragonAttackAnim 0.7s ease-in-out; }
+  .anim-hurt { animation: hurtShake 0.45s ease-in-out; }
+  .anim-dodge { animation: dodgeAnim 0.55s ease-out; }
+  .shake-arena { animation: screenShake 0.4s ease-in-out; }
+
+  /* Visual Effects Layer */
+  .fx-layer {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    z-index: 15;
+  }
+
+  .slash-fx {
+    position: absolute;
+    right: 140px;
+    bottom: 60px;
+    width: 140px;
+    height: 140px;
+    opacity: 0;
+  }
+
+  @keyframes slashFlash {
+    0% { opacity: 0; transform: scale(0.5) rotate(-30deg); }
+    30% { opacity: 1; transform: scale(1.2) rotate(0deg); }
+    100% { opacity: 0; transform: scale(1.4) rotate(15deg); }
+  }
+
+  .fireball-fx {
+    position: absolute;
+    right: 230px;
+    bottom: 100px;
+    width: 70px;
+    height: 70px;
+    border-radius: 50%;
+    background: radial-gradient(circle, #fff 10%, #f1c40f 40%, #e67e22 70%, #c0392b 100%);
+    box-shadow: 0 0 30px #e74c3c, 0 0 60px #f39c12;
+    opacity: 0;
+  }
+
+  @keyframes fireballFly {
+    0% { opacity: 1; right: 230px; transform: scale(0.6); }
+    80% { opacity: 1; right: 720px; transform: scale(1.4); }
+    100% { opacity: 0; right: 750px; transform: scale(2.2); }
+  }
+
+  /* Floating Damage / Status Text */
+  .floating-text {
+    position: absolute;
+    font-weight: 900;
+    font-size: 1.5rem;
+    text-shadow: 2px 2px 0 #000, -1px -1px 0 #000, 1px -1px 0 #000, -1px 1px 0 #000;
+    pointer-events: none;
+    z-index: 20;
+    animation: floatUp 1.1s ease-out forwards;
+  }
+
+  @keyframes floatUp {
+    0% { opacity: 1; transform: translateY(0) scale(0.8); }
+    20% { transform: translateY(-15px) scale(1.2); }
+    100% { opacity: 0; transform: translateY(-75px) scale(1); }
+  }
+
+  /* Setup & Controls Panel */
+  .dashboard {
+    display: grid;
+    grid-template-columns: 1fr 1.2fr;
+    gap: 15px;
+  }
+
+  @media (max-width: 800px) {
+    .dashboard { grid-template-columns: 1fr; }
+    .arena { padding: 15px 20px; height: 320px; }
+  }
+
+  .card {
+    background: var(--panel-bg);
+    border: 1px solid var(--border-color);
+    border-radius: 10px;
+    padding: 15px;
+    box-shadow: 0 4px 12px rgba(0,0,0,0.4);
+  }
+
+  .card h2 {
+    font-size: 1.1rem;
+    color: var(--gold);
+    border-bottom: 1px solid var(--border-color);
+    padding-bottom: 8px;
+    margin-bottom: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .stats-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    font-size: 0.9rem;
+  }
+
+  .stat-item {
+    background: rgba(255,255,255,0.04);
+    padding: 8px 10px;
+    border-radius: 6px;
+    display: flex;
+    justify-content: space-between;
+  }
+
+  .stat-val {
+    font-weight: bold;
+    color: #fff;
+  }
+
+  /* Interactive Setup Form inside Page (syncs with JS logic) */
+  .setup-overlay {
+    position: absolute;
+    inset: 0;
+    background: rgba(9, 12, 16, 0.92);
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    padding: 20px;
+    text-align: center;
+  }
+
+  .setup-box {
+    background: var(--panel-bg);
+    border: 2px solid var(--gold);
+    border-radius: 12px;
+    padding: 22px;
+    max-width: 460px;
+    width: 100%;
+    box-shadow: 0 0 30px rgba(241, 196, 15, 0.25);
+  }
+
+  .setup-box h3 {
+    color: var(--gold);
+    margin-bottom: 10px;
+    font-size: 1.3rem;
+  }
+
+  .form-group {
+    margin-bottom: 12px;
+    text-align: left;
+  }
+
+  .form-group label {
+    display: block;
+    font-size: 0.85rem;
+    margin-bottom: 4px;
+    color: #8b949e;
+  }
+
+  .form-group input, .form-group select {
+    width: 100%;
+    padding: 9px 12px;
+    border-radius: 6px;
+    border: 1px solid var(--border-color);
+    background: #0d1117;
+    color: #fff;
+    font-size: 0.95rem;
+  }
+
+  .btn {
+    background: linear-gradient(135deg, #f39c12, #d35400);
+    color: #fff;
+    border: none;
+    padding: 10px 18px;
+    border-radius: 6px;
+    font-weight: bold;
+    font-size: 0.95rem;
+    cursor: pointer;
+    transition: transform 0.1s, filter 0.2s;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+  }
+
+  .btn:hover:not(:disabled) {
+    filter: brightness(1.15);
+    transform: translateY(-1px);
+  }
+
+  .btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+  }
+
+  .btn-blue { background: linear-gradient(135deg, #2980b9, #3498db); }
+  .btn-green { background: linear-gradient(135deg, #27ae60, #2ecc71); }
+  .btn-secondary { background: #30363d; }
+
+  .controls-bar {
+    display: flex;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+
+  /* Combat Log */
+  .battle-log {
+    height: 210px;
+    overflow-y: auto;
+    background: #0d1117;
+    border: 1px solid var(--border-color);
+    border-radius: 6px;
+    padding: 10px;
+    font-family: 'Consolas', monospace;
+    font-size: 0.86rem;
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+  }
+
+  .log-entry {
+    padding: 5px 8px;
+    border-radius: 4px;
+    border-left: 3px solid #555;
+    background: rgba(255,255,255,0.02);
+    line-height: 1.35;
+  }
+
+  .log-hero { border-left-color: var(--blue); color: #79c0ff; }
+  .log-crit { border-left-color: var(--gold); color: #f1c40f; font-weight: bold; background: rgba(241, 196, 15, 0.08); }
+  .log-dragon { border-left-color: var(--red); color: #ff7b72; }
+  .log-miss { border-left-color: #8b949e; color: #8b949e; font-style: italic; }
+  .log-sys { border-left-color: var(--green); color: #56d364; }
+
+  .badge {
+    font-size: 0.75rem;
+    padding: 2px 8px;
+    border-radius: 12px;
+    background: #30363d;
+    color: #fff;
+  }
+</style>
+</head>
+<body>
+
+  <h1>⚔️ Anh Hùng Javascript 🐉</h1>
+
+  <div class="container">
+    <!-- ARENA -->
+    <div class="arena" id="arena">
+      <div class="moon"></div>
+
+      <!-- Setup Modal inside Arena -->
+      <div class="setup-overlay" id="setupOverlay">
+        <div class="setup-box">
+          <h3>🛡️ Khởi Tạo Anh Hùng JS</h3>
+          <p style="font-size: 0.85rem; color: #8b949e; margin-bottom: 12px;">
+            Mặc định: <strong>Vy</strong> - MSSV: <strong>33241026032</strong>
+          </p>
+          <div class="form-group">
+            <label>Bạn tên gì? (Nhập đúng "Vy" được +5 Intel, sai -5 Intel)</label>
+            <input type="text" id="inputName" value="Vy" placeholder="Nhập tên của bạn...">
+          </div>
+          <div class="form-group">
+            <label>Bạn muốn chọn phân cấp nào?</label>
+            <select id="inputClass">
+              <option value="a">a: Chiến Binh (+15 Str, -10 Agi, -5 Int)</option>
+              <option value="b">b: Sát Thủ (-15 Str, +10 Agi, +5 Int)</option>
+              <option value="c">c: Thợ Săn (-15 Str, +15 Agi)</option>
+            </select>
+          </div>
+          <button class="btn" style="width: 100%; margin-top: 5px;" onclick="initGame()">
+            ⚡ Bắt Đầu Hành Trình & Vào Trận
+          </button>
+        </div>
+      </div>
+
+      <!-- HERO -->
+      <div class="fighter-box" id="heroBox">
+        <div class="status-hud">
+          <div class="hud-header">
+            <span id="hudHeroName">Vy (Lv.5)</span>
+            <span class="badge" id="hudHeroClass">Anh Hùng</span>
+          </div>
+          <div class="hp-bar-bg">
+            <div class="hp-bar-fill" id="heroHpBar"></div>
+          </div>
+          <div class="hp-text" id="heroHpText">HP: 105 / 105</div>
+        </div>
+
+        <!-- Hero SVG -->
+        <svg class="sprite idle" id="heroSprite" viewBox="0 0 160 170">
+          <!-- Cape -->
+          <path d="M55 65 L25 145 L75 135 Z" fill="#c0392b"/>
+          <!-- Body Armor -->
+          <rect x="55" y="60" width="42" height="55" rx="8" fill="#2980b9" stroke="#1abc9c" stroke-width="2"/>
+          <!-- Head -->
+          <circle cx="76" cy="40" r="20" fill="#ffe0bd"/>
+          <!-- Hair & Headband -->
+          <path d="M56 36 Q76 12 96 36 Z" fill="#2c3e50"/>
+          <rect x="56" y="30" width="40" height="6" fill="#f1c40f"/>
+          <!-- Eyes -->
+          <circle cx="82" cy="39" r="2.5" fill="#000"/>
+          <!-- Shield -->
+          <ellipse cx="52" cy="90" rx="14" ry="22" fill="#34495e" stroke="#f1c40f" stroke-width="3"/>
+          <!-- Sword -->
+          <g id="heroSword">
+            <rect x="102" y="78" width="16" height="6" fill="#f1c40f"/>
+            <polygon points="107,78 113,78 110,18" fill="#ecf0f1" stroke="#bdc3c7" stroke-width="1"/>
+            <rect x="108" y="84" width="4" height="14" fill="#8e44ad"/>
+          </g>
+          <!-- Legs -->
+          <rect x="60" y="115" width="12" height="35" rx="4" fill="#2c3e50"/>
+          <rect x="80" y="115" width="12" height="35" rx="4" fill="#2c3e50"/>
+        </svg>
+      </div>
+
+      <!-- DRAGON -->
+      <div class="fighter-box" id="dragonBox">
+        <div class="status-hud">
+          <div class="hud-header">
+            <span style="color: #ff7b72;">🐉 Rồng Già</span>
+            <span class="badge" style="background: #8e1b1b;">BOSS</span>
+          </div>
+          <div class="hp-bar-bg">
+            <div class="hp-bar-fill dragon-hp-fill" id="dragonHpBar"></div>
+          </div>
+          <div class="hp-text" id="dragonHpText">HP: 600 / 600</div>
+        </div>
+
+        <!-- Dragon SVG -->
+        <svg class="sprite dragon-sprite idle" id="dragonSprite" viewBox="0 0 220 200">
+          <!-- Wings -->
+          <path d="M120 75 Q175 10 210 55 Q175 75 155 105 Z" fill="#641e16" stroke="#922b21" stroke-width="2"/>
+          <!-- Tail -->
+          <path d="M145 145 Q195 160 212 125 Q195 135 150 130 Z" fill="#922b21"/>
+          <!-- Body -->
+          <ellipse cx="120" cy="125" rx="45" ry="40" fill="#a93226" stroke="#641e16" stroke-width="3"/>
+          <!-- Belly -->
+          <path d="M85 110 Q75 145 115 160 Q105 130 105 105 Z" fill="#f39c12"/>
+          <!-- Neck & Head -->
+          <path d="M95 100 Q70 65 45 65 L35 85 Q65 95 85 120 Z" fill="#c0392b"/>
+          <!-- Horns -->
+          <polygon points="65,58 85,32 78,62" fill="#f5cba7"/>
+          <polygon points="55,60 68,38 66,62" fill="#f5cba7"/>
+          <!-- Glowing Eye -->
+          <circle cx="52" cy="70" r="4" fill="#f1c40f"/>
+          <circle cx="51" cy="70" r="1.5" fill="#000"/>
+          <!-- Fire Breath Glow in Mouth -->
+          <polygon points="35,82 48,78 44,87" fill="#ff5722"/>
+          <!-- Claws -->
+          <rect x="85" y="155" width="16" height="25" rx="5" fill="#7b241c"/>
+          <rect x="120" y="155" width="18" height="25" rx="5" fill="#7b241c"/>
+        </svg>
+      </div>
+
+      <!-- FX Layer -->
+      <div class="fx-layer" id="fxLayer">
+        <!-- Slash SVG -->
+        <svg class="slash-fx" id="slashFx" viewBox="0 0 100 100">
+          <path d="M10,90 Q50,10 90,10 Q60,40 10,90 Z" fill="#00f2fe" stroke="#fff" stroke-width="2"/>
+          <path d="M25,95 Q65,25 95,25 Q65,50 25,95 Z" fill="#f1c40f"/>
+        </svg>
+        <!-- Fireball -->
+        <div class="fireball-fx" id="fireballFx"></div>
+      </div>
+    </div>
+
+    <!-- DASHBOARD -->
+    <div class="dashboard">
+      <!-- Character & Boss Stats -->
+      <div class="card">
+        <h2>
+          <span>📊 Chỉ Số Nhân Vật & Quái Vật</span>
+          <button class="btn btn-secondary" style="padding: 4px 10px; font-size: 0.8rem;" id="soundToggle" onclick="toggleSound()">
+            🔊 Âm thanh: BẬT
+          </button>
+        </h2>
+
+        <div id="storyIntro" style="font-size: 0.85rem; color: #a5d6ff; margin-bottom: 10px; background: rgba(56,139,253,0.1); padding: 8px; border-radius: 6px;">
+          Chưa khởi tạo nhân vật. Nhấn <strong>Bắt Đầu Hành Trình</strong> để tính chỉ số theo code JS!
+        </div>
+
+        <div class="stats-grid">
+          <div class="stat-item"><span>👤 Anh Hùng:</span><span class="stat-val" id="statName">-</span></div>
+          <div class="stat-item"><span>🎓 MSSV:</span><span class="stat-val" id="statMssv">33241026032</span></div>
+          <div class="stat-item"><span>🛡️ Phân Cấp:</span><span class="stat-val" id="statClass">-</span></div>
+          <div class="stat-item"><span>⭐ Cấp độ / XP:</span><span class="stat-val" id="statLevel">-</span></div>
+          <div class="stat-item"><span>⚔️ Strength (Sát thương):</span><span class="stat-val" style="color:#ff7b72" id="statStr">-</span></div>
+          <div class="stat-item"><span>💨 Agility (Né đòn %):</span><span class="stat-val" style="color:#56d364" id="statAgi">-</span></div>
+          <div class="stat-item"><span>🔮 Intel (Chí mạng %):</span><span class="stat-val" style="color:#d2a8ff" id="statInt">-</span></div>
+          <div class="stat-item"><span>❤️ Máu (Health):</span><span class="stat-val" style="color:#79c0ff" id="statHp">-</span></div>
+        </div>
+
+        <div style="margin-top: 10px; padding-top: 8px; border-top: 1px dashed var(--border-color); font-size: 0.82rem; color: #8b949e;">
+          🐉 <strong>Rồng Già:</strong> HP: 600 | Str: 100 | Agi (Né): 15% | Int (Chí mạng): 80%
+        </div>
+
+        <div class="controls-bar">
+          <button class="btn" id="btnNextTurn" onclick="playNextTurn()" disabled>⚔️ Đánh 1 Lượt</button>
+          <button class="btn btn-blue" id="btnAutoBattle" onclick="toggleAutoBattle()" disabled>⚡ Tự Động Chiến Đấu</button>
+          <button class="btn btn-secondary" onclick="resetGame()">🔄 Chơi Lại</button>
+        </div>
+      </div>
+
+      <!-- Combat Log -->
+      <div class="card">
+        <h2>
+          <span>📜 Nhật Ký Chiến Đấu</span>
+          <span class="badge" id="turnCounter">Lượt: 0</span>
+        </h2>
+        <div class="battle-log" id="battleLog">
+          <div class="log-entry log-sys">Sẵn sàng bước vào đấu trường Anh Hùng Javascript...</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+<script>
+  // ==========================================
+  // 1. WEB AUDIO API - SYNTHESIZED SOUND FX
+  // ==========================================
+  let audioCtx = null;
+  let soundEnabled = true;
+
+  function initAudio() {
+    if (!audioCtx) {
+      audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if (audioCtx.state === 'suspended') {
+      audioCtx.resume();
+    }
+  }
+
+  function toggleSound() {
+    soundEnabled = !soundEnabled;
+    document.getElementById('soundToggle').textContent = soundEnabled ? '🔊 Âm thanh: BẬT' : '🔇 Âm thanh: TẮT';
+  }
+
+  function playSound(type) {
+    if (!soundEnabled) return;
+    initAudio();
+    const now = audioCtx.currentTime;
+
+    if (type === 'sword') {
+      // Metallic whoosh + slash
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sawtooth';
+      osc.frequency.setValueAtTime(600, now);
+      osc.frequency.exponentialRampToValueAtTime(120, now + 0.22);
+      gain.gain.setValueAtTime(0.25, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.22);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.23);
+    } else if (type === 'crit') {
+      // High impact chime + heavy bass punch
+      const osc1 = audioCtx.createOscillator();
+      const osc2 = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc1.type = 'triangle';
+      osc2.type = 'square';
+      osc1.frequency.setValueAtTime(880, now);
+      osc1.frequency.exponentialRampToValueAtTime(1320, now + 0.15);
+      osc2.frequency.setValueAtTime(150, now);
+      osc2.frequency.exponentialRampToValueAtTime(45, now + 0.35);
+      gain.gain.setValueAtTime(0.3, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.35);
+      osc1.connect(gain);
+      osc2.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc1.start(now);
+      osc2.start(now);
+      osc1.stop(now + 0.36);
+      osc2.stop(now + 0.36);
+    } else if (type === 'fireball') {
+      // Dragon roar / fire explosion using white noise + low pass filter
+      const bufferSize = audioCtx.sampleRate * 0.5;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = Math.random() * 2 - 1;
+      }
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+
+      const filter = audioCtx.createBiquadFilter();
+      filter.type = 'lowpass';
+      filter.frequency.setValueAtTime(900, now);
+      filter.frequency.exponentialRampToValueAtTime(120, now + 0.5);
+
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.4, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.5);
+
+      noise.connect(filter);
+      filter.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start(now);
+    } else if (type === 'miss') {
+      // Quick air dodge
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      osc.frequency.setValueAtTime(300, now);
+      osc.frequency.exponentialRampToValueAtTime(550, now + 0.15);
+      gain.gain.setValueAtTime(0.15, now);
+      gain.gain.exponentialRampToValueAtTime(0.01, now + 0.16);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start(now);
+      osc.stop(now + 0.17);
+    } else if (type === 'victory') {
+      // Fanfare notes
+      const notes = [523.25, 659.25, 783.99, 1046.50];
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.14);
+        gain.gain.setValueAtTime(0.25, now + idx * 0.14);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.14 + 0.4);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.14);
+        osc.stop(now + idx * 0.14 + 0.42);
+      });
+    } else if (type === 'defeat') {
+      // Sad descending tones
+      const notes = [392.00, 349.23, 311.13, 261.63];
+      notes.forEach((freq, idx) => {
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.type = 'sawtooth';
+        osc.frequency.setValueAtTime(freq, now + idx * 0.22);
+        gain.gain.setValueAtTime(0.2, now + idx * 0.22);
+        gain.gain.exponentialRampToValueAtTime(0.01, now + idx * 0.22 + 0.45);
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.start(now + idx * 0.22);
+        osc.stop(now + idx * 0.22 + 0.46);
+      });
+    }
+  }
+
+  // ==========================================
+  // 2. NGUYÊN BẢN LOGIC JAVASCRIPT CỦA BẠN
+  // ==========================================
+  var name = "Vy";
+  var mssv = 33241026032;
+  var level = 1;
+  var xp = 0;
+  var skillPoints = 5;
+  var strength = 0;
+  var agility = 0;
+  var intel = 0;
+  var phancap = "";
+  var health = 105;
+  var maxHealth = 105;
+
+  var dragonHealth = 600;
+  var maxDragonHealth = 600;
+  var dragonStr = 100;
+  var dragonAgi = 15;
+  var dragonInt = 80;
+
+  var gameContinue = false;
+  var turnCount = 0;
+  var autoInterval = null;
+  var isAnimating = false;
+
+  function addLog(msg, cssClass = 'log-sys') {
+    const logBox = document.getElementById('battleLog');
+    const entry = document.createElement('div');
+    entry.className = 'log-entry ' + cssClass;
+    entry.innerHTML = msg;
+    logBox.appendChild(entry);
+    logBox.scrollTop = logBox.scrollHeight;
+  }
+
+  function spawnFloatingText(text, target, color) {
+    const arena = document.getElementById('arena');
+    const el = document.createElement('div');
+    el.className = 'floating-text';
+    el.textContent = text;
+    el.style.color = color;
+    el.style.bottom = '180px';
+    if (target === 'hero') {
+      el.style.left = '110px';
+    } else {
+      el.style.right = '140px';
+    }
+    arena.appendChild(el);
+    setTimeout(() => el.remove(), 1100);
+  }
+
+  function updateUI() {
+    document.getElementById('statName').textContent = name;
+    document.getElementById('statMssv').textContent = mssv;
+    document.getElementById('statClass').textContent = phancap;
+    document.getElementById('statLevel').textContent = `Lv.${level} (${xp} XP)`;
+    document.getElementById('statStr').textContent = strength.toFixed(1);
+    document.getElementById('statAgi').textContent = agility.toFixed(1) + '%';
+    document.getElementById('statInt').textContent = intel.toFixed(1) + '%';
+    document.getElementById('statHp').textContent = `${Math.max(0, health)} / ${maxHealth}`;
+
+    document.getElementById('hudHeroName').textContent = `${name} (Lv.${level})`;
+    document.getElementById('hudHeroClass').textContent = phancap;
+
+    const heroPct = Math.max(0, (health / maxHealth) * 100);
+    document.getElementById('heroHpBar').style.width = heroPct + '%';
+    document.getElementById('heroHpText').textContent = `HP: ${Math.max(0, health)} / ${maxHealth}`;
+
+    const dragonPct = Math.max(0, (dragonHealth / maxDragonHealth) * 100);
+    document.getElementById('dragonHpBar').style.width = dragonPct + '%';
+    document.getElementById('dragonHpText').textContent = `HP: ${Math.max(0, dragonHealth)} / ${maxDragonHealth}`;
+
+    document.getElementById('turnCounter').textContent = `Lượt: ${turnCount}`;
+  }
+
+  function initGame() {
+    initAudio();
+    playSound('sword');
+
+    // Khôi phục giá trị gốc theo đúng trình tự code của bạn
+    name = "Vy";
+    mssv = 33241026032;
+    level = 1;
+    xp = 0;
+    skillPoints = 5;
+    level++; // level = 2
+
+    xp = 150 * (level - 1) + 200; // 150 * 1 + 200 = 350
+    skillPoints = skillPoints + xp / 10; // 5 + 35 = 40
+
+    // Tính chỉ số cơ bản (đã sửa lỗi gõ nhầm 'strengh' -> 'strength' để chạy mượt)
+    strength = 0.6 * skillPoints + 0.1 * xp; // 24 + 35 = 59
+    agility = 0.2 * skillPoints + 0.2 * xp;  // 8 + 70 = 78
+    intel = 0.2 * skillPoints + 10 * level;  // 8 + 20 = 28
+
+    // LEVEL UP! Chúc mừng bạn lên cấp 3! XP +200
+    xp = xp + 200; // 550
+
+    // Kiểm tra tenNhap
+    const tenNhap = document.getElementById('inputName').value.trim();
+    let nameCheckMsg = "";
+    if (name == tenNhap) {
+      intel += 5;
+      nameCheckMsg = `✅ Chính xác! Bạn có trí nhớ rất tốt! (intel +5)`;
+      console.log("Chính xác! Bạn có trí nhớ rất tốt! intel += 5!");
+    } else {
+      intel -= 5;
+      nameCheckMsg = `❌ Tệ thật! Tên chính mình mà không nhớ sao?! (intel -5)`;
+      console.log("Tệ thật! Tên chính mình mà không nhớ sao?! intel -5!");
+    }
+
+    // Chọn phân cấp
+    const luachon = document.getElementById('inputClass').value;
+    switch (luachon) {
+      case "a":
+        phancap = "Chiến Binh";
+        strength += 15;
+        agility -= 10;
+        intel -= 5;
+        break;
+      case "b":
+        phancap = "Sát Thủ";
+        strength -= 15;
+        agility += 10;
+        intel += 5;
+        break;
+      case "c":
+        phancap = "Thợ Săn";
+        strength -= 15;
+        agility += 15;
+        break;
+    }
+
+    // LEVEL UP! XP +700
+    xp += 700; // 1250
+
+    // Trước khi vào trận chiến: level = 5
+    level = 5;
+    health = level + 100; // 105
+    maxHealth = health;
+
+    console.log("Strength:", strength);
+    console.log("Agility:", agility);
+    console.log("Intel:", intel);
+
+    // Khởi tạo Rồng Già
+    dragonHealth = 600;
+    dragonStr = 100;
+    dragonAgi = 15;
+    dragonInt = 80;
+
+    gameContinue = true;
+    turnCount = 0;
+
+    // Hiển thị lời dẫn gốc
+    document.getElementById('storyIntro').innerHTML =
+      `Tôi tên là <strong>${name}</strong> - MSSV: <strong>${mssv}</strong> sẽ quyết tâm trở thành 1 anh hùng JS!<br>` +
+      `${name} sẽ là Anh Hùng Javascript (${phancap}) - Cấp độ: <strong>${level}</strong> | ${nameCheckMsg}`;
+
+    document.getElementById('battleLog').innerHTML = '';
+    addLog(`📜 Tôi tên là ${name} - MSSV: ${mssv} sẽ quyết tâm trở thành 1 anh hùng JS!`, 'log-sys');
+    addLog(`⚡ ${nameCheckMsg}`, 'log-sys');
+    addLog(`🛡️ Phân cấp: <strong>${phancap}</strong> | Str: ${strength} | Agi: ${agility}% | Int: ${intel}% | HP: ${health}`, 'log-sys');
+    addLog(`🐉 <strong>Rồng Già</strong> xuất hiện! Chậm chạp nhưng phun lửa chí mạng cực cao!`, 'log-dragon');
+
+    document.getElementById('setupOverlay').style.display = 'none';
+    document.getElementById('btnNextTurn').disabled = false;
+    document.getElementById('btnAutoBattle').disabled = false;
+
+    updateUI();
+  }
+
+  // ==========================================
+  // 3. DIỄN HOẠT TỪNG LƯỢT CHIẾN ĐẤU (THAY THẾ WHILE + ALERT BẰNG ANIMATION SỐNG ĐỘNG)
+  // ==========================================
+  function playNextTurn() {
+    if (!gameContinue || isAnimating) return;
+    isAnimating = true;
+    turnCount++;
+    updateUI();
+
+    const heroSprite = document.getElementById('heroSprite');
+    const dragonSprite = document.getElementById('dragonSprite');
+    const slashFx = document.getElementById('slashFx');
+    const fireballFx = document.getElementById('fireballFx');
+    const arena = document.getElementById('arena');
+
+    // --- PHA 1: ANH HÙNG TẤN CÔNG ---
+    heroSprite.classList.remove('idle');
+    heroSprite.classList.add('anim-hero-attack');
+
+    setTimeout(() => {
+      var heroHit = Math.random() * 100 > dragonAgi;
+
+      if (heroHit) {
+        // Hiệu ứng chém
+        slashFx.style.animation = 'none';
+        void slashFx.offsetWidth;
+        slashFx.style.animation = 'slashFlash 0.45s ease-out';
+
+        dragonSprite.classList.add('anim-hurt');
+        setTimeout(() => dragonSprite.classList.remove('anim-hurt'), 450);
+
+        dragonHealth = dragonHealth - strength;
+        playSound('sword');
+        spawnFloatingText(`-${strength}`, 'dragon', '#38bdf8');
+        addLog(`⚔️ <strong>TRẢM LONG!</strong> Bạn gây sát thương <strong>${strength}</strong> điểm cho Rồng!`, 'log-hero');
+
+        var heroCritical = Math.random() * 100 < intel;
+        if (heroCritical) {
+          const critDmg = strength * 2;
+          dragonHealth = dragonHealth - critDmg;
+          setTimeout(() => {
+            playSound('crit');
+            arena.classList.add('shake-arena');
+            setTimeout(() => arena.classList.remove('shake-arena'), 400);
+            spawnFloatingText(`💥 CHÍ MẠNG -${critDmg}!`, 'dragon', '#f1c40f');
+            addLog(`💥 <strong>CHÍ MẠNG!</strong> Bạn gây sát thương chí mạng thêm <strong>${critDmg}</strong> điểm cho Rồng!`, 'log-crit');
+            updateUI();
+          }, 220);
+        }
+      } else {
+        playSound('miss');
+        dragonSprite.classList.add('anim-dodge');
+        setTimeout(() => dragonSprite.classList.remove('anim-dodge'), 550);
+        spawnFloatingText('XÍ HỤT!', 'dragon', '#94a3b8');
+        addLog(`💨 <strong>XÍ HỤT!</strong> Rồng đã lượn tránh được đòn tấn công của Bạn!`, 'log-miss');
+      }
+
+      updateUI();
+    }, 280);
+
+    setTimeout(() => {
+      heroSprite.classList.remove('anim-hero-attack');
+      heroSprite.classList.add('idle');
+
+      // Kiểm tra Rồng đã chết chưa
+      if (dragonHealth <= 0) {
+        dragonHealth = 0;
+        updateUI();
+        gameContinue = false;
+        stopAutoBattle();
+        playSound('victory');
+        dragonSprite.style.opacity = '0.25';
+        dragonSprite.style.transform = 'rotate(90deg) translateY(40px)';
+        spawnFloatingText('🏆 CHIẾN THẮNG!', 'hero', '#2ecc71');
+        addLog(`🎉 <strong>CHIẾN THẮNG!!! Chúc mừng bạn đã chiến thắng Rồng Già!!!</strong>`, 'log-crit');
+        endCombatButtons();
+        isAnimating = false;
+        return;
+      }
+
+      // --- PHA 2: RỒNG TẤN CÔNG ---
+      var dragonHit = Math.random() * 100 > agility;
+      dragonSprite.classList.remove('idle');
+      dragonSprite.classList.add('anim-dragon-attack');
+
+      setTimeout(() => {
+        if (dragonHit) {
+          // Hiệu ứng cầu lửa bay
+          fireballFx.style.animation = 'none';
+          void fireballFx.offsetWidth;
+          fireballFx.style.animation = 'fireballFly 0.45s ease-in';
+          playSound('fireball');
+
+          setTimeout(() => {
+            heroSprite.classList.add('anim-hurt');
+            arena.classList.add('shake-arena');
+            setTimeout(() => {
+              heroSprite.classList.remove('anim-hurt');
+              arena.classList.remove('shake-arena');
+            }, 450);
+
+            health = health - dragonStr;
+            spawnFloatingText(`🔥 -${dragonStr}`, 'hero', '#ef4444');
+            addLog(`🔥 <strong>HỎA CẦU!</strong> Rồng gây sát thương <strong>${dragonStr}</strong> điểm cho Bạn!`, 'log-dragon');
+
+            var dragonCritical = Math.random() * 100 < dragonInt;
+            if (dragonCritical) {
+              const dCrit = dragonStr * 2;
+              health = health - dCrit;
+              setTimeout(() => {
+                playSound('crit');
+                spawnFloatingText(`☠️ CHÍ MẠNG -${dCrit}!`, 'hero', '#ff4757');
+                addLog(`☠️ <strong>CHÍ MẠNG!</strong> Rồng gây sát thương chí mạng thêm <strong>${dCrit}</strong> điểm cho Bạn!`, 'log-crit');
+                updateUI();
+              }, 200);
+            }
+            updateUI();
+          }, 300);
+        } else {
+          playSound('miss');
+          heroSprite.classList.add('anim-dodge');
+          setTimeout(() => heroSprite.classList.remove('anim-dodge'), 550);
+          spawnFloatingText('NÉ ĐÒN!', 'hero', '#2ecc71');
+          addLog(`⚡ <strong>XÍ HỤT!</strong> Bạn đã tránh được đòn tấn công từ Rồng!`, 'log-miss');
+        }
+      }, 250);
+
+      setTimeout(() => {
+        dragonSprite.classList.remove('anim-dragon-attack');
+        dragonSprite.classList.add('idle');
+
+        // Kiểm tra Anh Hùng có bị nướng không
+        if (health <= 0) {
+          health = 0;
+          updateUI();
+          gameContinue = false;
+          stopAutoBattle();
+          playSound('defeat');
+          heroSprite.style.opacity = '0.3';
+          heroSprite.style.transform = 'rotate(-90deg) translateY(30px)';
+          spawnFloatingText('🍖 HIỆP SĨ NƯỚNG LÁ LỐT!', 'hero', '#e74c3c');
+          addLog(`💀 <strong>THẤT BẠI!!! Chúc mừng bạn đã có tên trên menu món tối của Rồng: Hiệp sĩ nướng lá lốt!</strong>`, 'log-dragon');
+          endCombatButtons();
+        }
+
+        isAnimating = false;
+      }, 950);
+
+    }, 850);
+  }
+
+  function toggleAutoBattle() {
+    if (autoInterval) {
+      stopAutoBattle();
+    } else {
+      document.getElementById('btnAutoBattle').textContent = '⏸️ Dừng Tự Động';
+      document.getElementById('btnNextTurn').disabled = true;
+      playNextTurn();
+      autoInterval = setInterval(() => {
+        if (gameContinue && !isAnimating) {
+          playNextTurn();
+        }
+      }, 2000);
+    }
+  }
+
+  function stopAutoBattle() {
+    if (autoInterval) {
+      clearInterval(autoInterval);
+      autoInterval = null;
+    }
+    document.getElementById('btnAutoBattle').textContent = '⚡ Tự Động Chiến Đấu';
+    if (gameContinue) {
+      document.getElementById('btnNextTurn').disabled = false;
+    }
+  }
+
+  function endCombatButtons() {
+    document.getElementById('btnNextTurn').disabled = true;
+    document.getElementById('btnAutoBattle').disabled = true;
+  }
+
+  function resetGame() {
+    stopAutoBattle();
+    isAnimating = false;
+    gameContinue = false;
+    const heroSprite = document.getElementById('heroSprite');
+    const dragonSprite = document.getElementById('dragonSprite');
+    heroSprite.style.opacity = '1';
+    heroSprite.style.transform = '';
+    dragonSprite.style.opacity = '1';
+    dragonSprite.style.transform = '';
+    document.getElementById('setupOverlay').style.display = 'flex';
+  }
+</script>
+</body>
+</html>
